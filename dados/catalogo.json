@@ -1,0 +1,45 @@
+{
+  "versao": 1,
+  "categorias": ["Estruturas", "Mobiliário", "Serviços e apoio", "Veículos", "Pessoas", "Comunicação e sinalização", "Referências do local"],
+  "itens": [
+    {"tipo": "gazebo", "nome": "Gazebo", "plural": "gazebos", "genero": "m", "cat": "Estruturas", "w": 3, "h": 3, "medidas": true},
+    {"tipo": "tenda", "nome": "Tenda", "plural": "tendas", "genero": "f", "cat": "Estruturas", "w": 5, "h": 5},
+    {"tipo": "barraca", "nome": "Barraca de feira", "plural": "barracas de feira", "genero": "f", "cat": "Estruturas", "w": 2, "h": 2},
+    {"tipo": "palco", "nome": "Palco", "plural": "palcos", "genero": "m", "cat": "Estruturas", "w": 8, "h": 5, "nomeNoDesenho": true},
+    {"tipo": "ombrelone", "nome": "Ombrelone", "plural": "ombrelones", "genero": "m", "cat": "Estruturas", "w": 2.5, "h": 2.5, "forma": "circ", "semMedida": true},
+    {"tipo": "area", "nome": "Área do evento", "plural": "áreas do evento", "genero": "f", "cat": "Estruturas", "w": 12, "h": 8, "medidas": true},
+
+    {"tipo": "mesa", "nome": "Mesa", "plural": "mesas", "genero": "f", "cat": "Mobiliário", "w": 1, "h": 1},
+    {"tipo": "mesaRedonda", "nome": "Mesa redonda", "plural": "mesas redondas", "genero": "f", "cat": "Mobiliário", "w": 1.2, "h": 1.2, "forma": "circ"},
+    {"tipo": "mesa4", "nome": "Mesa com 4 cadeiras", "plural": "mesas com 4 cadeiras", "genero": "f", "cat": "Mobiliário", "w": 2, "h": 2, "semMedida": true},
+    {"tipo": "cadeira", "nome": "Cadeira", "plural": "cadeiras", "genero": "f", "cat": "Mobiliário", "w": 0.5, "h": 0.5, "semMedida": true},
+    {"tipo": "balcao", "nome": "Balcão", "plural": "balcões", "genero": "m", "cat": "Mobiliário", "w": 2, "h": 0.6},
+    {"tipo": "caixaSom", "nome": "Caixa de som", "plural": "caixas de som", "genero": "f", "cat": "Mobiliário", "w": 0.6, "h": 0.5, "semMedida": true},
+
+    {"tipo": "banheiro", "nome": "Banheiro químico", "plural": "banheiros químicos", "genero": "m", "cat": "Serviços e apoio", "w": 1.2, "h": 1.2},
+    {"tipo": "banheiroPNE", "nome": "Banheiro químico PNE", "plural": "banheiros químicos PNE", "genero": "m", "cat": "Serviços e apoio", "w": 1.6, "h": 1.6},
+    {"tipo": "pia", "nome": "Pia de apoio", "plural": "pias de apoio", "genero": "f", "cat": "Serviços e apoio", "w": 1, "h": 0.6, "semMedida": true},
+    {"tipo": "lixeira", "nome": "Lixeira", "plural": "lixeiras", "genero": "f", "cat": "Serviços e apoio", "w": 0.5, "h": 0.5, "forma": "circ", "semMedida": true},
+    {"tipo": "gerador", "nome": "Gerador", "plural": "geradores", "genero": "m", "cat": "Serviços e apoio", "w": 1.6, "h": 0.9},
+    {"tipo": "quadroEnergia", "nome": "Quadro de energia", "plural": "quadros de energia", "genero": "m", "cat": "Serviços e apoio", "w": 0.8, "h": 0.4, "semMedida": true},
+    {"tipo": "extintor", "nome": "Extintor de incêndio", "plural": "extintores de incêndio", "genero": "m", "cat": "Serviços e apoio", "w": 0.35, "h": 0.35, "forma": "circ", "semMedida": true},
+
+    {"tipo": "ambulancia", "nome": "Ambulância", "plural": "ambulâncias", "genero": "f", "cat": "Veículos", "w": 6, "h": 2.2, "semMedida": true},
+    {"tipo": "foodtruck", "nome": "Food truck", "plural": "food trucks", "genero": "m", "cat": "Veículos", "w": 6, "h": 2.4},
+    {"tipo": "carro", "nome": "Veículo de apoio", "plural": "veículos de apoio", "genero": "m", "cat": "Veículos", "w": 4.5, "h": 1.8, "semMedida": true},
+
+    {"tipo": "pessoa", "nome": "Equipe", "plural": "integrantes da equipe", "genero": "m", "cat": "Pessoas", "w": 0.6, "h": 0.6, "semMedida": true},
+    {"tipo": "seguranca", "nome": "Segurança", "plural": "seguranças", "genero": "m", "cat": "Pessoas", "w": 0.6, "h": 0.6, "semMedida": true},
+    {"tipo": "publico", "nome": "Público", "plural": "grupos de público", "genero": "m", "cat": "Pessoas", "w": 1.6, "h": 1.2, "semMedida": true},
+
+    {"tipo": "banner", "nome": "Banner", "plural": "banners", "genero": "m", "cat": "Comunicação e sinalização", "w": 0.9, "h": 0.25, "semMedida": true},
+    {"tipo": "totem", "nome": "Totem informativo", "plural": "totens informativos", "genero": "m", "cat": "Comunicação e sinalização", "w": 1, "h": 0.3, "semMedida": true},
+    {"tipo": "grade", "nome": "Grade de contenção", "plural": "grades de contenção", "genero": "f", "cat": "Comunicação e sinalização", "w": 2, "h": 0.15},
+    {"tipo": "cone", "nome": "Cone de sinalização", "plural": "cones de sinalização", "genero": "m", "cat": "Comunicação e sinalização", "w": 0.4, "h": 0.4, "forma": "circ", "semMedida": true},
+    {"tipo": "seta", "nome": "Seta de acesso", "plural": "setas de acesso", "genero": "f", "cat": "Comunicação e sinalização", "w": 2.5, "h": 1, "legenda": false},
+    {"tipo": "texto", "nome": "Texto", "plural": "textos", "genero": "m", "cat": "Comunicação e sinalização", "w": 3, "h": 0.6, "legenda": false},
+
+    {"tipo": "arvore", "nome": "Árvore existente", "plural": "árvores existentes", "genero": "f", "cat": "Referências do local", "w": 4, "h": 4, "forma": "circ", "legenda": false},
+    {"tipo": "via", "nome": "Calçada ou via", "plural": "calçadas ou vias", "genero": "f", "cat": "Referências do local", "w": 10, "h": 2, "legenda": false}
+  ]
+}

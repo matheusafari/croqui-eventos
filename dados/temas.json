@@ -1,0 +1,88 @@
+{
+  "_sobre": "Temas das pranchas. Cores em hexadecimal; 'logo' é o caminho da imagem dentro do site. Para criar um tema, copie um bloco e mude id, nome, cores e logo.",
+  "temas": [
+    {
+      "id": "padrao",
+      "nome": "Padrão",
+      "band": "#D6DFE6",
+      "titulo": "#1F5A96",
+      "tituloEsc": "#10284A",
+      "destaque": "#E07B1A",
+      "badge": "#3F6FB5",
+      "texto": "#1B3A5C",
+      "ponto": "#4472C4"
+    },
+    {
+      "id": "evg",
+      "nome": "EVG Universal",
+      "band": "#DCE5EF",
+      "titulo": "#2F5580",
+      "tituloEsc": "#132C4A",
+      "destaque": "#C8102E",
+      "badge": "#2F5580",
+      "texto": "#173352",
+      "ponto": "#C8102E",
+      "logo": "assets/logos/evg.png"
+    },
+    {
+      "id": "fju",
+      "nome": "FJU – Força Jovem Universal",
+      "band": "#0A1A33",
+      "titulo": "#FFFFFF",
+      "tituloEsc": "#FF6B76",
+      "destaque": "#C8102E",
+      "badge": "#0A1A33",
+      "texto": "#0A1A33",
+      "ponto": "#C8102E",
+      "logo": "assets/logos/fju.jpg"
+    },
+    {
+      "id": "terapia",
+      "nome": "Terapia do Amor",
+      "band": "#C2004A",
+      "titulo": "#FFFFFF",
+      "tituloEsc": "#FFD3E2",
+      "destaque": "#C2004A",
+      "badge": "#C2004A",
+      "texto": "#4A0A24",
+      "ponto": "#E0005A",
+      "logo": "assets/logos/terapia.jpg"
+    },
+    {
+      "id": "teen",
+      "nome": "Força Teen Universal",
+      "band": "#F27A1A",
+      "titulo": "#FFFFFF",
+      "tituloEsc": "#3B1F5C",
+      "destaque": "#E86A0C",
+      "badge": "#6A2C91",
+      "texto": "#3B1F5C",
+      "ponto": "#8DB52A",
+      "logo": "assets/logos/teen.jpg"
+    },
+    {
+      "id": "arimateia",
+      "nome": "Grupo Arimateia",
+      "band": "#E3EFEB",
+      "titulo": "#00775F",
+      "tituloEsc": "#1E1E1E",
+      "destaque": "#00775F",
+      "badge": "#00665A",
+      "texto": "#1E2A28",
+      "ponto": "#00A383",
+      "logo": "assets/logos/arimateia.jpg"
+    },
+    {
+      "id": "universal",
+      "nome": "Universal",
+      "band": "#E3EAF2",
+      "titulo": "#1F4A7A",
+      "tituloEsc": "#0F2A4A",
+      "destaque": "#B0101E",
+      "badge": "#B0101E",
+      "texto": "#13304F",
+      "ponto": "#B0101E",
+      "logo": "assets/logos/universal.png"
+    }
+  ]
+}
