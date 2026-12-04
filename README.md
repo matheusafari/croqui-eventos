@@ -1,8 +1,8 @@
 # Croqui de Eventos
 
-App web para montar croquis padronizados de eventos e anexá-los às solicitações feitas aos órgãos municipais. Foi pensado para quem não tem prática com Canva ou com ferramentas de IA: você arrasta os elementos, posiciona no mapa e baixa as pranchas prontas.
+App web para montar croquis padronizados de eventos e anexá-los às solicitações feitas aos órgãos municipais. Foi pensado para quem não tem prática: você arrasta os elementos, posiciona no mapa e baixa as pranchas prontas.
 
-Ele é feito só com HTML, CSS, JavaScript e JSON. Não tem servidor nem banco de dados, por isso pode ser hospedado de graça no GitHub Pages.
+Ele é feito só com HTML, CSS, JavaScript e JSON.
 
 ## O que o app faz
 
@@ -16,41 +16,6 @@ Ele é feito só com HTML, CSS, JavaScript e JSON. Não tem servidor nem banco d
    Você escolhe um dos temas (Padrão, EVG Universal, FJU, Terapia do Amor, Força Teen Universal, Grupo Arimateia ou Universal) e baixa as pranchas em **PDF** ou **PNG**.
 
 Com **Salvar projeto** você baixa um arquivo `.json`, que pode ser aberto depois com **Abrir projeto**, por você ou por um colega. O app também guarda o último croqui no próprio navegador.
-
-## Publicar no GitHub Pages (sem usar linha de comando)
-
-1. Entre no [GitHub](https://github.com) e clique em **New repository**.
-2. Dê um nome, por exemplo `croqui-eventos`, e escolha **Public**. No plano gratuito, o GitHub Pages só funciona com repositório público.
-3. Na página do repositório recém-criado, clique em **uploading an existing file**.
-4. Descompacte o `.zip` no seu computador. Abra a pasta `croqui-eventos` e arraste **todo o conteúdo dela** (as pastas `assets`, `css`, `dados`, `js` e `vendor`, além de `index.html`, `README.md`, `.gitignore` e `.nojekyll`) para a área de upload. Arraste o conteúdo, não a pasta em si.
-   - Os arquivos que começam com ponto (`.gitignore` e `.nojekyll`) costumam ficar ocultos. No Windows, ative em Explorador de Arquivos → Exibir → Itens ocultos. No Mac, use Cmd + Shift + ponto. Se não aparecerem, pode seguir sem eles, porque o app funciona do mesmo jeito.
-5. Clique em **Commit changes**.
-6. Vá em **Settings** → **Pages**. Em **Build and deployment**, escolha **Source: Deploy from a branch**, depois **Branch: main** e a pasta **/ (root)**, e clique em **Save**.
-7. Espere 1 ou 2 minutos e recarregue a página. O endereço do app aparece no topo, algo como `https://SEU-USUARIO.github.io/croqui-eventos/`. É esse link que você manda para os colegas.
-
-Para atualizar o app depois, envie de novo os arquivos alterados pelo mesmo botão **Add file → Upload files**. O site se atualiza sozinho em alguns minutos.
-
-### Se preferir usar o Git
-
-```bash
-git init
-git add .
-git commit -m "Primeira versão do Croqui de Eventos"
-git branch -M main
-git remote add origin https://github.com/SEU-USUARIO/croqui-eventos.git
-git push -u origin main
-```
-
-Depois, ative o Pages como no passo 6.
-
-## Testar no computador
-
-O app lê os arquivos da pasta `dados/`. Por segurança, o navegador bloqueia essa leitura quando você abre o `index.html` com dois cliques, e aparece um aviso. Para testar no computador, sirva a pasta com um servidor simples:
-
-- **Com Python:** abra o terminal dentro da pasta e rode `python -m http.server 8000`. Depois, abra `http://localhost:8000`.
-- **Com VS Code:** instale a extensão **Live Server**, clique com o botão direito em `index.html` e escolha **Open with Live Server**.
-
-No GitHub Pages isso não é necessário.
 
 ## Estrutura das pastas
 
@@ -85,8 +50,6 @@ Edite `dados/temas.json`. Cada tema tem:
 | `ponto` | marcador do local no mapa |
 | `logo` | caminho da imagem, por exemplo `assets/logos/meugrupo.png`. Deixe sem esse campo se o tema não tiver logo. |
 
-Para criar um tema, copie um bloco, mude os valores e coloque a imagem da logo em `assets/logos/`. PNG com fundo transparente fica melhor.
-
 ### Adicionar um elemento
 
 Edite `dados/catalogo.json` e acrescente uma linha como esta:
@@ -107,7 +70,6 @@ Um elemento novo aparece como um retângulo genérico. Para ele ter um desenho p
 
 - **Imagens de satélite e nomes de ruas:** Esri World Imagery e camadas de referência da Esri. Não precisam de chave, e o crédito aparece no mapa e nas pranchas.
 - **Busca de endereços:** Nominatim, do OpenStreetMap. Serve para buscas feitas por pessoas, uma de cada vez. Não use para buscas automáticas em massa.
-- **Google Maps:** não foi usado, porque exige uma chave de API com cartão de crédito cadastrado. Você pode copiar as coordenadas ou o link do Google Maps e colar no app.
 
 Esses serviços são gratuitos e não têm garantia de funcionamento. Para uso institucional em grande volume, vale verificar os termos de uso da Esri e do OpenStreetMap.
 
