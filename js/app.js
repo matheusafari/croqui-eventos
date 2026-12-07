@@ -88,6 +88,38 @@ const ICONES = {
   texto: () => ``
 };
 
+/* ---------- Trânsito: bloqueio e vagas. Desenhados em metros e convertidos para a caixa 100x100. ---------- */
+function carroSVG(cx, cy, ang, W, H, frente){
+  // carro de 4,3 m x 1,8 m, centro (cx, cy) em metros, ângulo em graus; frente = 1 aponta no sentido do ângulo
+  const kx = 100/W, ky = 100/H, a = rad(ang), ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
+  const pt = (l, t) => `${((cx + ux*l*frente + vx*t)*kx).toFixed(2)},${((cy + uy*l*frente + vy*t)*ky).toFixed(2)}`;
+  const quad = (l0, l1, t) => [pt(l0,-t), pt(l1,-t), pt(l1,t), pt(l0,t)].join(" ");
+  return `<polygon points="${quad(-2.15, 2.15, 0.9)}" fill="#8FA3B8" stroke="${P.navy}" stroke-width="1.2" ${NS}/>
+    <polygon points="${quad(0.55, 1.25, 0.75)}" fill="#4E6278"/><polygon points="${quad(-1.75, -1.3, 0.72)}" fill="#4E6278"/>
+    <polygon points="${[pt(1.55,-0.15), pt(2.05,0), pt(1.55,0.15)].join(" ")}" fill="#FFFFFF"/>`;
+}
+function vagaParalela(frente){
+  return `<rect width="100" height="100" fill="#D5D9DE" stroke="#5E6A76" stroke-width="1.2" ${NS}/>
+    <path d="M0 0H100M0 0V100M100 0V100" stroke="#FFFFFF" stroke-width="3" ${NS}/>` + carroSVG(2.75, 1.25, 0, 5.5, 2.5, frente);
+}
+function vagaObliqua(dir){
+  // paralelogramo apoiado no meio-fio (lado de cima); dir = 1 inclina para a direita (sentido →), -1 para a esquerda
+  const W = 8, H = 4.5, X = x => (dir > 0 ? x : W - x) * 100 / W, Y = y => y * 100 / H;
+  const pts = [[0,H],[3.5,H],[8,0],[4.5,0]].map(([x,y]) => `${X(x)},${Y(y)}`).join(" ");
+  const ang = dir > 0 ? -45 : -135;
+  return `<polygon points="${pts}" fill="#D5D9DE" stroke="#5E6A76" stroke-width="1.2" ${NS}/>
+    <path d="M${X(0)} ${Y(H)}L${X(4.5)} ${Y(0)}M${X(3.5)} ${Y(H)}L${X(8)} ${Y(0)}" stroke="#FFFFFF" stroke-width="3" ${NS}/>` + carroSVG(4, 2.25, ang, W, H, 1);
+}
+Object.assign(ICONES, {
+  bloqueio: () => `<rect width="100" height="100" fill="#FFFFFF" stroke="#7A1010" stroke-width="1.4" ${NS}/>`
+    + [0,20,40,60,80].map(x => `<polygon points="${x},0 ${x+10},0 ${x+5},100 ${x-5},100" fill="#D62F2F"/>`).join("")
+    + `<polygon points="100,0 100,100 95,100" fill="#D62F2F"/><rect width="100" height="100" fill="none" stroke="#7A1010" stroke-width="1.4" ${NS}/>`,
+  vagaParD: () => vagaParalela(1),
+  vagaParE: () => vagaParalela(-1),
+  vagaOblD: () => vagaObliqua(1),
+  vagaOblE: () => vagaObliqua(-1)
+});
+
 /* Elemento novo no catálogo sem desenho próprio: usa um retângulo genérico. */
 function iconeDe(tipo){ const f = ICONES[tipo]; return f ? f() : `<rect width="100" height="100" fill="#EEF2F6" stroke="${P.navy}" stroke-width="1.6" ${NS}/><path d="M0 0L100 100M100 0L0 100" stroke="#C3CDD8" stroke-width="1" ${NS}/>`; }
 
@@ -122,11 +154,18 @@ function normalizar(o){
   return o;
 }
 let S = carregar();
-let sel = null;
+let sel = null;            // id do item quando há exatamente um selecionado
+let selSet = new Set();    // todos os itens selecionados
+let modoCaixa = false;     // botão "Selecionar vários": arrastar no vazio desenha uma caixa de seleção
+let caixa = null;          // caixa de seleção em andamento (metros)
+let area_transf = [];      // itens copiados (Ctrl+C)
+let colagens = 0;
+function selecionar(ids){ selSet = new Set(ids.filter(Boolean)); sel = selSet.size === 1 ? [...selSet][0] : null; }
+const selItens = () => S.itens.filter(i => selSet.has(i.id));
 let aba = "planta";
 const hist = []; let histFut = [];
 function marcar(){ hist.push(JSON.stringify(S)); if (hist.length > 80) hist.shift(); histFut = []; }
-function desfazer(){ if (!hist.length) return toast("Nada para desfazer"); histFut.push(JSON.stringify(S)); S = JSON.parse(hist.pop()); if (sel && !S.itens.find(i=>i.id===sel)) sel=null; tudo(); }
+function desfazer(){ if (!hist.length) return toast("Nada para desfazer"); histFut.push(JSON.stringify(S)); S = JSON.parse(hist.pop()); selecionar([...selSet].filter(id => S.itens.some(i => i.id === id))); tudo(); }
 function refazer(){ if (!histFut.length) return; hist.push(JSON.stringify(S)); S = JSON.parse(histFut.pop()); tudo(); }
 let tSalvar;
 function salvarLocal(){ clearTimeout(tSalvar); tSalvar = setTimeout(()=>{ try{ localStorage.setItem(CHAVE, JSON.stringify(S)); }catch(e){} }, 300); }
@@ -175,9 +214,9 @@ function cantos(it, rotExtra=0){
   const a = it.rot + rotExtra;
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy]) => { const [dx,dy] = rotPt(sx*it.w/2, sy*it.h/2, a); return [dx, dy]; });
 }
-function bboxPlanta(rot=0){
+function bboxPlanta(rot=0, itens=S.itens){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-  for (const it of S.itens){
+  for (const it of itens){
     const [cx, cy] = rotPt(it.x, it.y, rot);
     for (const [dx,dy] of cantos(it, rot)){ x0=Math.min(x0,cx+dx); x1=Math.max(x1,cx+dx); y0=Math.min(y0,cy+dy); y1=Math.max(y1,cy+dy); }
   }
@@ -225,6 +264,18 @@ function planSVG(o){
   }
   // seleção
   if (o.sel){ const it = S.itens.find(i => i.id === o.sel); if (it) out += selecaoSVG(it, scr, rot, s); }
+  if (o.multi && o.multi.length){
+    const its = S.itens.filter(i => o.multi.includes(i.id));
+    for (const it of its){
+      if (it.tipo === "texto"){ const b = aabbTela(it, scr, rot, s); out += `<rect x="${b.x0-4}" y="${b.y0-4}" width="${b.x1-b.x0+8}" height="${b.y1-b.y0+8}" fill="rgba(47,109,181,.08)" stroke="${P.blue}" stroke-dasharray="4 3" pointer-events="none"/>`; continue; }
+      const [px, py] = scr(it.x, it.y);
+      out += `<polygon points="${cantos(it, rot).map(([dx,dy]) => `${px+dx*s},${py+dy*s}`).join(" ")}" fill="rgba(47,109,181,.10)" stroke="${P.blue}" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+    }
+    const b = its.map(i => aabbTela(i, scr, rot, s)).reduce((a, c) => ({ x0:Math.min(a.x0,c.x0), x1:Math.max(a.x1,c.x1), y0:Math.min(a.y0,c.y0), y1:Math.max(a.y1,c.y1) }));
+    out += `<rect x="${b.x0-8}" y="${b.y0-8}" width="${b.x1-b.x0+16}" height="${b.y1-b.y0+16}" fill="none" stroke="${P.blue}" stroke-width="1" pointer-events="none"/>`;
+  }
+  if (o.caixa){ const [ax, ay] = scr(o.caixa.x0, o.caixa.y0), [bx, by] = scr(o.caixa.x1, o.caixa.y1);
+    out += `<rect x="${Math.min(ax,bx)}" y="${Math.min(ay,by)}" width="${Math.abs(bx-ax)}" height="${Math.abs(by-ay)}" fill="rgba(47,109,181,.10)" stroke="${P.blue}" stroke-width="1" stroke-dasharray="4 3" pointer-events="none"/>`; }
   return out + `</svg>`;
 }
 function aabbTela(it, scr, rot, s){
@@ -298,7 +349,7 @@ function desenharPlanta(){
   _sAtual = V.s;
   const tx = W/2 - V.cx*V.s, ty = H/2 - V.cy*V.s;
   svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const inner = planSVG({ W, H, s:V.s, rot:0, tx, ty, grade:true, cotas:true, badges:true, sel, u:1, origem:true });
+  const inner = planSVG({ W, H, s:V.s, rot:0, tx, ty, grade:true, cotas:true, badges:true, sel, multi: selSet.size > 1 ? [...selSet] : null, caixa, u:1, origem:true });
   svgEl.innerHTML = inner.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
   const passo = V.s >= 14 ? 1 : V.s >= 4 ? 5 : V.s >= 1 ? 10 : 50;
   $("#z-esc").textContent = `grade: ${passo} m`;
@@ -322,11 +373,21 @@ svgEl.addEventListener("pointerdown", ev => {
     if (h.dataset.h === "rot") arr = { modo:"rot", it };
     else { const [ax, ay] = rotPt(-it.w/2, -it.h/2, it.rot); arr = { modo:"tam", it, fx: it.x + ax, fy: it.y + ay }; }
   } else if (alvo){
-    sel = alvo.dataset.id; const it = S.itens.find(i => i.id === sel); marcar();
-    arr = { modo:"mover", it, dx: mx - it.x, dy: my - it.y, moveu:false };
-    renderProps();
+    const id = alvo.dataset.id, somar = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    if (somar){
+      const ids = new Set(selSet); if (ids.has(id)) ids.delete(id); else ids.add(id);
+      selecionar([...ids]); renderProps();
+      if (!selSet.has(id)) { arr = null; desenharPlanta(); return; }
+    } else if (!selSet.has(id)) { selecionar([id]); renderProps(); }
+    marcar();
+    // o item clicado vem primeiro: é ele que encaixa na grade
+    const its = selItens().sort((a, b) => (b.id === id) - (a.id === id));
+    arr = { modo:"mover", itens: its, base: its.map(i => [i.x, i.y]), mx0: mx, my0: my, moveu:false };
+  } else if (modoCaixa || ev.shiftKey || ev.ctrlKey || ev.metaKey){
+    arr = { modo:"caixa", somar: ev.shiftKey || ev.ctrlKey || ev.metaKey };
+    caixa = { x0: mx, y0: my, x1: mx, y1: my };
   } else {
-    if (sel){ sel = null; renderProps(); }
+    if (selSet.size){ selecionar([]); renderProps(); }
     arr = { modo:"pan", x0: ev.clientX, y0: ev.clientY, cx: V.cx, cy: V.cy }; svgEl.classList.add("pan");
   }
   desenharPlanta();
@@ -335,7 +396,13 @@ svgEl.addEventListener("pointermove", ev => {
   if (!arr) return;
   const [mx, my] = telaParaM(ev), it = arr.it;
   if (arr.modo === "pan"){ V.cx = arr.cx - (ev.clientX - arr.x0)/V.s; V.cy = arr.cy - (ev.clientY - arr.y0)/V.s; }
-  else if (arr.modo === "mover"){ it.x = enc(mx - arr.dx); it.y = enc(my - arr.dy); arr.moveu = true; }
+  else if (arr.modo === "mover"){
+    // o item clicado encaixa na grade; os outros acompanham mantendo a distância entre eles
+    const ref = arr.base[0], dx = enc(ref[0] + mx - arr.mx0) - ref[0], dy = enc(ref[1] + my - arr.my0) - ref[1];
+    arr.itens.forEach((i, k) => { i.x = r2(arr.base[k][0] + dx); i.y = r2(arr.base[k][1] + dy); });
+    arr.moveu = true;
+  }
+  else if (arr.modo === "caixa"){ caixa.x1 = mx; caixa.y1 = my; }
   else if (arr.modo === "rot"){
     let a = Math.atan2(my - it.y, mx - it.x) * 180/Math.PI + 90;
     if (!ev.altKey) a = Math.round(a/15)*15; it.rot = ((a % 360) + 360) % 360;
@@ -350,7 +417,21 @@ svgEl.addEventListener("pointermove", ev => {
   desenharPlanta();
   if (arr.modo !== "pan") atualizarCamposItem();
 });
-const fimArrasto = () => { if (!arr) return; if (arr.modo === "mover" && !arr.moveu) hist.pop(); if (arr.modo !== "pan") { salvarLocal(); renderProps(); } arr = null; svgEl.classList.remove("pan"); };
+const fimArrasto = () => {
+  if (!arr) return;
+  if (arr.modo === "caixa"){
+    const x0 = Math.min(caixa.x0, caixa.x1), x1 = Math.max(caixa.x0, caixa.x1), y0 = Math.min(caixa.y0, caixa.y1), y1 = Math.max(caixa.y0, caixa.y1);
+    // entra na seleção todo item cujo centro está dentro da caixa
+    const dentro = S.itens.filter(i => i.x >= x0 && i.x <= x1 && i.y >= y0 && i.y <= y1).map(i => i.id);
+    selecionar(arr.somar ? [...selSet, ...dentro] : dentro);
+    caixa = null; arr = null; renderProps(); desenharPlanta();
+    if (selSet.size > 1) toast(`${selSet.size} elementos selecionados. Arraste um deles para mover todos juntos.`);
+    return;
+  }
+  if (arr.modo === "mover" && !arr.moveu) hist.pop();
+  if (arr.modo !== "pan") { salvarLocal(); renderProps(); }
+  arr = null; svgEl.classList.remove("pan");
+};
 svgEl.addEventListener("pointerup", fimArrasto); svgEl.addEventListener("pointercancel", fimArrasto);
 svgEl.addEventListener("wheel", ev => {
   ev.preventDefault();
@@ -364,6 +445,8 @@ svgEl.addEventListener("drop", ev => { ev.preventDefault(); const t = ev.dataTra
 $("#z-mais").onclick = () => { V.s = Math.min(400, V.s*1.3); desenharPlanta(); };
 $("#z-menos").onclick = () => { V.s = Math.max(0.3, V.s/1.3); desenharPlanta(); };
 $("#z-ajustar").onclick = ajustarVista;
+$("#b-caixa").onclick = () => { modoCaixa = !modoCaixa; $("#b-caixa").setAttribute("aria-pressed", String(modoCaixa)); svgEl.classList.toggle("modo-caixa", modoCaixa);
+  toast(modoCaixa ? "Arraste no espaço vazio para selecionar vários elementos. Para mover a tela, desligue este botão." : "Arrastar no espaço vazio volta a mover a tela."); };
 
 function adicionar(tipo, x, y){
   marcar();
@@ -373,7 +456,7 @@ function adicionar(tipo, x, y){
   }
   const it = novoItem(tipo, x, y);
   if (tipo === "area" || tipo === "via") S.itens.unshift(it); else S.itens.push(it);
-  sel = it.id; mudou(true);
+  selecionar([it.id]); mudou(true);
   const { W, H } = tamVista(), sx = W/2 + (x - V.cx)*V.s, sy = H/2 + (y - V.cy)*V.s;
   if (sx < 40 || sx > W - 40 || sy < 40 || sy > H - 40) ajustarVista();
   toast(`${CATMAP[tipo].nome} adicionado. Arraste para posicionar.`);
@@ -383,18 +466,50 @@ document.addEventListener("keydown", ev => {
   const digitando = tag === "input" || tag === "textarea" || tag === "select";
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && !digitando){ ev.preventDefault(); ev.shiftKey ? refazer() : desfazer(); return; }
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y" && !digitando){ ev.preventDefault(); refazer(); return; }
-  if (digitando || aba !== "planta" || !sel) return;
-  const it = S.itens.find(i => i.id === sel); if (!it) return;
+  if (digitando || aba !== "planta") return;
+  const ctrl = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+  if (ctrl && k === "a"){ ev.preventDefault(); selecionar(S.itens.map(i => i.id)); mudou(true); return; }
+  if (ctrl && k === "v"){ ev.preventDefault(); colar(); return; }
+  if (!selSet.size) return;
   const passo = ev.shiftKey ? 1 : 0.1;
   const mov = { ArrowLeft:[-passo,0], ArrowRight:[passo,0], ArrowUp:[0,-passo], ArrowDown:[0,passo] }[ev.key];
-  if (mov){ ev.preventDefault(); marcar(); it.x = r2(it.x+mov[0]); it.y = r2(it.y+mov[1]); mudou(); }
+  if (mov){ ev.preventDefault(); marcar(); selItens().forEach(i => { i.x = r2(i.x+mov[0]); i.y = r2(i.y+mov[1]); }); mudou(); }
   else if (ev.key === "Delete" || ev.key === "Backspace"){ ev.preventDefault(); excluir(); }
-  else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d"){ ev.preventDefault(); duplicar(); }
-  else if (ev.key.toLowerCase() === "r"){ marcar(); it.rot = (it.rot + 90) % 360; mudou(); }
-  else if (ev.key === "Escape"){ sel = null; mudou(); }
+  else if (ctrl && k === "d"){ ev.preventDefault(); duplicar(); }
+  else if (ctrl && k === "c"){ ev.preventDefault(); copiar(); }
+  else if (ctrl && k === "x"){ ev.preventDefault(); copiar(); excluir(); }
+  else if (!ctrl && k === "r"){ girar90(); }
+  else if (ev.key === "Escape"){ selecionar([]); mudou(true); }
 });
-function excluir(){ marcar(); S.itens = S.itens.filter(i => i.id !== sel); sel = null; mudou(); }
-function duplicar(){ const it = S.itens.find(i => i.id === sel); if (!it) return; marcar(); const c = Object.assign({}, it, { id:uid(), x:r2(it.x + Math.min(it.w,3) + 0.2) }); S.itens.splice(S.itens.indexOf(it)+1, 0, c); sel = c.id; mudou(); }
+function excluir(){ if (!selSet.size) return; marcar(); S.itens = S.itens.filter(i => !selSet.has(i.id)); selecionar([]); mudou(true); }
+function inserirCopias(its, dx, dy){
+  const novos = its.map(i => Object.assign(JSON.parse(JSON.stringify(i)), { id:uid(), x:r2(i.x + dx), y:r2(i.y + dy) }));
+  S.itens.push(...novos); selecionar(novos.map(i => i.id)); return novos;
+}
+function duplicar(){
+  // a cópia vai para o lado direito do grupo, para facilitar fileiras (vagas, tendas, banheiros)
+  const its = selItens(); if (!its.length) return; marcar();
+  const b = bboxPlanta(0, its); inserirCopias(its, enc(b.x1 - b.x0 + 0.5), 0); mudou(true);
+}
+function copiar(){
+  const its = selItens(); if (!its.length) return;
+  area_transf = JSON.parse(JSON.stringify(its)); colagens = 0;
+  toast(its.length > 1 ? `${its.length} elementos copiados. Use Ctrl+V ou o botão Colar.` : "Elemento copiado. Use Ctrl+V ou o botão Colar.");
+  if (aba === "planta") renderProps();
+}
+function colar(){
+  if (!area_transf.length) return toast("Nada copiado ainda. Selecione elementos e use Copiar.");
+  marcar(); colagens++; inserirCopias(area_transf, colagens, colagens); mudou(true);
+  toast(area_transf.length > 1 ? `${area_transf.length} elementos colados. Arraste para posicionar.` : "Elemento colado. Arraste para posicionar.");
+}
+function girar90(){
+  // gira cada item 90° e, se houver mais de um, gira também as posições em volta do centro do grupo
+  const its = selItens(); if (!its.length) return; marcar();
+  const b = bboxPlanta(0, its), cx = (b.x0 + b.x1)/2, cy = (b.y0 + b.y1)/2;
+  its.forEach(i => { if (its.length > 1){ const [dx, dy] = rotPt(i.x - cx, i.y - cy, 90); i.x = r2(cx + dx); i.y = r2(cy + dy); } i.rot = (i.rot + 90) % 360; });
+  mudou(true);
+}
+function ordenar(frente){ const its = selItens(); if (!its.length) return; marcar(); const resto = S.itens.filter(i => !selSet.has(i.id)); S.itens = frente ? resto.concat(its) : its.concat(resto); mudou(true); }
 
 /* ---------- Biblioteca de elementos ---------- */
 function miniIcone(c){
@@ -424,6 +539,15 @@ $("#lista-el").addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev
    ============================================================ */
 const opt = (v, t, cur) => `<option value="${v}"${String(cur)===String(v)?" selected":""}>${t}</option>`;
 function campo(id, rot, val, tipo="text", extra=""){ return `<div class="campo"><label for="${id}">${rot}</label><input type="${tipo}" id="${id}" value="${esc(val)}" ${extra}></div>`; }
+function secaoMulti(){
+  const its = selItens(), cont = {};
+  its.forEach(i => { cont[i.nome] = (cont[i.nome] || 0) + 1; });
+  return `<section class="sec"><h2>${its.length} elementos selecionados</h2>
+    <ul class="leg" style="margin-bottom:12px">${Object.entries(cont).map(([n, k]) => `<li><span class="num" style="background:var(--muted)">${k}</span><span>${esc(n)}</span></li>`).join("")}</ul>
+    <p class="dica" style="margin:0 0 10px">Arraste qualquer um deles para mover todos juntos. As setas do teclado também movem o grupo.</p>
+    <div class="botoes"><button class="btn peq" id="p-dup">Duplicar ao lado</button><button class="btn peq" id="p-copiar">Copiar</button>${area_transf.length ? `<button class="btn peq" id="p-colar">Colar</button>` : ""}<button class="btn peq" id="p-r90">↻ Girar 90°</button>
+    <button class="btn peq" id="p-frente">Trazer à frente</button><button class="btn peq" id="p-tras">Enviar para trás</button><button class="btn peq perigo" id="p-del">Excluir ${its.length}</button></div></section>`;
+}
 function secaoItem(){
   const it = S.itens.find(i => i.id === sel); if (!it) return "";
   const c = CATMAP[it.tipo], L = legenda(), g = L.num[it.id];
@@ -443,7 +567,7 @@ function secaoItem(){
     h += `<label class="chk"><input type="checkbox" id="p-med"${it.medidas?" checked":""}> Mostrar medidas (cotas)</label>`;
     h += `<label class="chk"><input type="checkbox" id="p-mnome"${it.mostrarNome?" checked":""}> Escrever o nome no desenho</label>`;
   }
-  h += `<div class="botoes"><button class="btn peq" id="p-dup">Duplicar</button><button class="btn peq" id="p-frente">Trazer à frente</button><button class="btn peq" id="p-tras">Enviar para trás</button><button class="btn peq perigo" id="p-del">Excluir</button></div></section>`;
+  h += `<div class="botoes"><button class="btn peq" id="p-dup">Duplicar</button><button class="btn peq" id="p-copiar">Copiar</button>${area_transf.length ? `<button class="btn peq" id="p-colar">Colar</button>` : ""}<button class="btn peq" id="p-frente">Trazer à frente</button><button class="btn peq" id="p-tras">Enviar para trás</button><button class="btn peq perigo" id="p-del">Excluir</button></div></section>`;
   return h;
 }
 function secaoLegenda(){
@@ -500,7 +624,9 @@ function secaoPrancha(){
 }
 function renderProps(){
   let h = "";
-  if (aba === "planta") h = (sel ? secaoItem() : `<section class="sec"><h2>Como montar</h2><p class="vazio">Arraste elementos da coluna da esquerda para a planta. Clique em um elemento para mudar nome, tamanho e legenda. Use a bolinha azul para girar e o quadradinho para mudar o tamanho.</p></section>`) + secaoLegenda() + secaoEvento();
+  if (aba === "planta") h = (selSet.size > 1 ? secaoMulti() : sel ? secaoItem() : `<section class="sec"><h2>Como montar</h2><p class="vazio">Arraste elementos da coluna da esquerda para a planta. Clique em um elemento para mudar nome, tamanho e legenda. Use a bolinha azul para girar e o quadradinho para mudar o tamanho.</p>
+    <p class="vazio" style="margin-top:8px"><b>Vários de uma vez:</b> segure Shift (ou Ctrl) e clique nos elementos, ou segure Shift e arraste no espaço vazio para desenhar uma caixa. No celular, use o botão “Selecionar vários”. Ctrl+A seleciona tudo.</p>
+    ${area_transf.length ? `<div class="botoes" style="margin-top:10px"><button class="btn peq" id="p-colar">Colar ${area_transf.length > 1 ? `${area_transf.length} elementos` : "elemento"}</button></div>` : ""}</section>`) + secaoLegenda() + secaoEvento();
   else if (aba === "mapa") h = secaoMapa() + secaoEvento();
   else h = secaoPrancha();
   $("#props").innerHTML = h;
@@ -521,10 +647,10 @@ function ligarProps(){
   bindItem("p-nome", "nome"); bindItem("p-desc", "descricao"); bindItem("p-texto", "texto"); bindItem("p-tam", "tam", num(6));
   bindItem("p-w", "w", num(0.05)); bindItem("p-h", "h", num(0.05)); bindItem("p-rot", "rot", v => { const x = parseFloat(v); return isFinite(x) ? ((x%360)+360)%360 : null; });
   bindItem("p-badge", "badge", v => v, true); bindItem("p-bpos", "badgePos"); bindItem("p-med", "medidas"); bindItem("p-mnome", "mostrarNome");
-  on("p-r90", "click", () => { const it = itAtual(); marcar(); it.rot = (it.rot + 90) % 360; mudou(true); });
-  on("p-dup", "click", duplicar); on("p-del", "click", excluir);
-  on("p-frente", "click", () => { const it = itAtual(); marcar(); S.itens = S.itens.filter(i => i !== it).concat(it); mudou(true); });
-  on("p-tras", "click", () => { const it = itAtual(); marcar(); S.itens = [it].concat(S.itens.filter(i => i !== it)); mudou(true); });
+  on("p-r90", "click", girar90);
+  on("p-dup", "click", duplicar); on("p-del", "click", excluir); on("p-copiar", "click", copiar); on("p-colar", "click", colar);
+  on("p-frente", "click", () => ordenar(true));
+  on("p-tras", "click", () => ordenar(false));
   // legenda e opções
   on("g-legtit", "input", e => { m1(); S.prancha.legendaTitulo = e.target.value; mudou(); });
   on("g-agrupar", "change", e => { marcar(); S.opcoes.agrupar = e.target.checked; mudou(true); });
@@ -873,11 +999,11 @@ $("#b-novo").onclick = () => {
   if (Date.now() - novoArmado > 4000){ novoArmado = Date.now(); b.textContent = "Clique de novo para apagar tudo"; b.classList.add("perigo"); setTimeout(() => { b.textContent = "Novo croqui"; b.classList.remove("perigo"); }, 4000); return; }
   marcar(); const e = S.evento;
   S = exemplo(); S.itens = []; S.evento = { titulo:"Novo evento", local:"Nome do local", lat:e.lat, lng:e.lng, logo:e.logo };
-  sel = null; novoArmado = 0; b.textContent = "Novo croqui"; b.classList.remove("perigo"); tudo(); toast("Croqui em branco. O logotipo e o ponto do mapa foram mantidos.");
+  selecionar([]); novoArmado = 0; b.textContent = "Novo croqui"; b.classList.remove("perigo"); tudo(); toast("Croqui em branco. O logotipo e o ponto do mapa foram mantidos.");
 };
 $("#b-salvar").onclick = () => { baixarBlob(new Blob([JSON.stringify(S, null, 2)], { type:"application/json" }), nomeArquivo() + ".json"); toast("Projeto salvo. Use “Abrir projeto” para continuar depois."); };
 $("#b-abrir").onclick = () => $("#f-abrir").click();
-$("#f-abrir").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.itens) throw 0; marcar(); S = normalizar(o); sel = null; tudo(); if (aba === "planta") ajustarVista(); toast("Projeto aberto."); } catch(_){ toast("Esse arquivo não é um projeto de croqui."); } }); e.target.value = ""; };
+$("#f-abrir").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.itens) throw 0; marcar(); S = normalizar(o); selecionar([]); tudo(); if (aba === "planta") ajustarVista(); toast("Projeto aberto."); } catch(_){ toast("Esse arquivo não é um projeto de croqui."); } }); e.target.value = ""; };
 $("#b-desfazer").onclick = desfazer;
 
 let tToast;
